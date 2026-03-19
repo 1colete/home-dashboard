@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Dashboard</title>
+<style>
+/* ════════════════════════════════════════════
+   VARIÁVEIS
+   ════════════════════════════════════════════ */
+:root {
+  --bg:        #ffffff;
+  --bg2:       #f4f4f2;
+  --bg3:       #e8e8e6;
+  --border:    #d0d0cc;
+  --border-dk: #8a8a84;
+  --ink:       #111110;
+  --ink-2:     #3a3a36;
+  --ink-m:     #666660;
+  --blue:      #0050c8;
+  --green:     #186024;
+  --red:       #bc0016;
+  --gap:       10px;
+  --pad:       14px;
+  --r:         9px;
+  --clock-h:   88px;
+}
+
+/* Reset compatível com Safari antigo */
+* { -webkit-box-sizing: border-box; box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  height: 100%;
+  /* fallback para Safari que não entende 100dvh */
+  height: -webkit-fill-available;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #ffffff;
+  color: #111110;
+  -webkit-font-smoothing: antialiased;
+  /* Sem overflow:hidden — Safari mobile pode travar a página */
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+}
+
+/* ════════════════════════════════════════════
+   APP — Flexbox em vez de CSS Grid no nível raiz
+   (Grid com fr no root quebra em Safari 12 antigo)
+   ════════════════════════════════════════════ */
+.app {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  padding: var(--gap);
+  gap: var(--gap);
+  /* fallback gap para Safari que não suporta gap em flex */
+}
+.app > * + * { margin-top: var(--gap); }
+
+/* ════════════════════════════════════════════
+   BARRA WS
+   ════════════════════════════════════════════ */
+.ws-bar {
+  display: none;
+  -webkit-align-items: center;
+  align-items: center;
+  background: #fff3cd;
+  border: 1px solid #e0b800;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 14px;
+  color: #6b4800;
+}
+.ws-bar.show { display: -webkit-flex; display: flex; }
+.ws-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #e0b800;
+  margin-right: 8px;
+  -webkit-animation: blink 1s ease-in-out infinite;
+  animation: blink 1s ease-in-out infinite;
+}
+@-webkit-keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+/* ════════════════════════════════════════════
+   TOP BAR — Flexbox (mais compatível que Grid)
+   ════════════════════════════════════════════ */
+.top-bar {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  height: var(--clock-h);
+  background: #ffffff;
+  border: 1.5px solid #d0d0cc;
+  border-radius: var(--r);
+  overflow: hidden;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+
+.clock-block {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-justify-content: center;
+  justify-content: center;
+  padding: 0 20px;
+  border-right: 1.5px solid #d0d0cc;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+.clock-time {
+  font-size: 3.2rem;
+  font-weight: 700;
+  letter-spacing: -2px;
+  line-height: 1;
+  color: #111110;
+  white-space: nowrap;
+}
+.clock-time .sep { opacity: .25; }
+
+.clock-center {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-justify-content: center;
+  justify-content: center;
+  padding: 0 20px;
+  -webkit-flex: 1;
+  flex: 1;
+}
+.clock-date {
+  font-size: 13px;
+  color: #666660;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.clock-greeting {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111110;
+  margin-top: 2px;
+}
+
+.clock-weather {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  padding: 0 20px;
+  border-left: 1.5px solid #d0d0cc;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+.cw-icon { font-size: 2.4rem; line-height: 1; margin-right: 10px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+.cw-temp { font-size: 2.4rem; font-weight: 700; line-height: 1; color: #111110; }
+.cw-temp sup { font-size: 14px; color: #666660; vertical-align: super; font-weight: 400; }
+.cw-city { font-size: 12px; font-weight: 700; color: #3a3a36; margin-top: 3px; }
+.cw-desc { font-size: 11px; color: #666660; }
+
+.clock-currency {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  border-left: 1.5px solid #d0d0cc;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+.cx-pill {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  padding: 0 18px;
+  border-right: 1.5px solid #d0d0cc;
+}
+.cx-pill:last-child { border-right: none; }
+.cx-pill-code {
+  font-size: 11px;
+  font-weight: 700;
+  color: #666660;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.cx-pill-val {
+  font-size: 21px;
+  font-weight: 700;
+  color: #111110;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* ════════════════════════════════════════════
+   GRADE PRINCIPAL — CSS Grid com fallback
+   ════════════════════════════════════════════ */
+.main-grid {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+}
+.col-left {
+  width: 40%;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  margin-right: var(--gap);
+  min-height: 0;
+}
+.col-right {
+  -webkit-flex: 1;
+  flex: 1;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ════════════════════════════════════════════
+   CARDS
+   ════════════════════════════════════════════ */
+.card {
+  background: #ffffff;
+  border: 1.5px solid #d0d0cc;
+  border-radius: var(--r);
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  overflow: hidden;
+}
+.card-grow {
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+}
+
+.card-head {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  padding: 7px var(--pad);
+  border-bottom: 1.5px solid #d0d0cc;
+  background: #f4f4f2;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+.card-icon { font-size: 14px; margin-right: 7px; }
+.card-label {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: #666660;
+  -webkit-flex: 1;
+  flex: 1;
+}
+
+.card-body {
+  padding: var(--pad);
+  overflow-y: auto;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch; /* scroll suave no iOS */
+}
+.card-body::-webkit-scrollbar { width: 3px; }
+.card-body::-webkit-scrollbar-thumb { background: #d0d0cc; border-radius: 2px; }
+
+/* ════════════════════════════════════════════
+   REFRESH BTN
+   ════════════════════════════════════════════ */
+.btn-r {
+  background: none; border: none; cursor: pointer;
+  color: #666660; font-size: 16px;
+  padding: 4px 6px; border-radius: 4px; line-height: 1;
+  -webkit-transition: background .15s;
+  transition: background .15s;
+  -webkit-appearance: none;
+}
+.btn-r:hover { background: #e8e8e6; }
+.btn-r.spin {
+  -webkit-animation: spin .7s linear infinite;
+  animation: spin .7s linear infinite;
+  display: inline-block;
+}
+@-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ════════════════════════════════════════════
+   SKELETON
+   ════════════════════════════════════════════ */
+.skel-wrap {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
+.skel-wrap > * + * { margin-top: 8px; }
+.skel {
+  background: #e8e8e6; border-radius: 4px; height: 14px;
+  -webkit-animation: shimmer 1.4s ease-in-out infinite;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@-webkit-keyframes shimmer { 0%,100%{opacity:.35} 50%{opacity:.9} }
+@keyframes shimmer { 0%,100%{opacity:.35} 50%{opacity:.9} }
+
+/* ════════════════════════════════════════════
+   ERRO
+   ════════════════════════════════════════════ */
+.err {
+  background: #fff0f2; border: 1.5px solid #f0c0c8;
+  border-radius: 8px; padding: 10px 13px;
+  font-size: 13px; color: #bc0016; line-height: 1.5;
+}
+
+/* ════════════════════════════════════════════
+   PREVISÃO DO TEMPO
+   ════════════════════════════════════════════ */
+.forecast-list {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
+.fc-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  padding: 10px 4px;
+  border-bottom: 1px solid #d0d0cc;
+  -webkit-transition: background .12s;
+  transition: background .12s;
+}
+.fc-row:last-child { border-bottom: none; }
+.fc-row:hover, .fc-row.fc-today { background: #f4f4f2; }
+
+.fc-day {
+  font-size: 13px; font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: #666660;
+  width: 54px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+.fc-row.fc-today .fc-day { color: #111110; }
+
+.fc-ico {
+  font-size: 1.6rem;
+  -webkit-flex: 1;
+  flex: 1;
+  text-align: center;
+}
+
+.fc-rain {
+  font-size: 13px; color: #0050c8;
+  font-weight: 700; text-align: right;
+  padding-right: 8px;
+  width: 58px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+
+.fc-temps {
+  font-size: 14px; text-align: right;
+  width: 66px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+.fc-hi { color: #111110; font-weight: 700; }
+.fc-lo { color: #666660; margin-left: 4px; }
+
+/* ════════════════════════════════════════════
+   AGENDA
+   ════════════════════════════════════════════ */
+.ev-list {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+}
+.ev-list > * + * { margin-top: 5px; }
+
+.ev-day-head {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: #666660;
+  padding: 10px 0 5px;
+  border-bottom: 1px solid #d0d0cc;
+  margin-bottom: 2px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+.ev-day-head:first-child { padding-top: 0; }
+.ev-day-head.is-today { color: #111110; border-color: #111110; }
+.ev-day-head.is-today::after {
+  content: 'hoje';
+  background: #111110; color: #fff;
+  font-size: 9px; padding: 2px 6px;
+  border-radius: 3px;
+  margin-left: 7px;
+}
+
+.ev-item {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #f4f4f2;
+  border-left: 3px solid #8a8a84;
+  -webkit-transition: background .12s;
+  transition: background .12s;
+}
+.ev-item:hover { background: #e8e8e6; }
+.ev-item.ev-now   { border-left-color: #186024; }
+.ev-item.ev-today { border-left-color: #111110; }
+.ev-item.ev-soon  { border-left-color: #0050c8; }
+.ev-item.ev-allday{ opacity: .72; }
+
+.ev-time {
+  font-size: 11px; font-weight: 600;
+  color: #666660; line-height: 1.4;
+  width: 50px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  margin-right: 10px;
+}
+.ev-content { -webkit-flex: 1; flex: 1; }
+.ev-title {
+  font-size: 15px;
+  font-weight: 700; color: #111110; line-height: 1.3;
+}
+.ev-loc {
+  font-size: 11px; color: #666660;
+  margin-top: 2px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+.ev-empty {
+  text-align: center; padding: 28px 16px; color: #666660;
+}
+.ev-empty-ico { font-size: 2rem; margin-bottom: 8px; }
+.ev-empty p   { font-size: 14px; line-height: 1.5; }
+
+.ev-notice {
+  background: #f4f4f2; border: 1.5px dashed #8a8a84;
+  border-radius: 8px; padding: 14px 16px;
+  font-size: 13px; color: #3a3a36; line-height: 1.6;
+}
+.ev-notice code {
+  background: #e8e8e6; padding: 1px 5px; border-radius: 3px;
+  font-family: Arial, sans-serif; font-size: 12px;
+}
+
+/* ════════════════════════════════════════════
+   RESPONSIVE — telefone
+   ════════════════════════════════════════════ */
+@media (max-width: 700px) {
+  .main-grid { -webkit-flex-direction: column; flex-direction: column; }
+  .col-left  { width: 100%; margin-right: 0; margin-bottom: var(--gap); }
+  .col-right { -webkit-flex: none; flex: none; min-height: 400px; }
+  .top-bar   { height: auto; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .clock-weather  { border-left: none; border-top: 1.5px solid #d0d0cc; width: 100%; }
+  .clock-currency { border-left: none; border-top: 1.5px solid #d0d0cc; width: 100%; padding: 8px 0; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- STATUS WS -->
+  <div class="ws-bar" id="ws-bar">
+    <div class="ws-dot"></div>
+    <span id="ws-msg">Reconectando ao servidor…</span>
+  </div>
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="clock-block">
+      <div class="clock-time" id="clock">00<span class="sep">:</span>00<span class="sep">:</span>00</div>
+    </div>
+    <div class="clock-center">
+      <div class="clock-date" id="clock-date">—</div>
+      <div class="clock-greeting" id="clock-greeting">—</div>
+    </div>
+    <div class="clock-weather" id="clock-weather">
+      <div class="cw-icon">⋯</div>
+    </div>
+    <div class="clock-currency" id="clock-currency">
+      <div class="cx-pill" style="opacity:.4">
+        <div class="cx-pill-code">USD</div>
+        <div class="cx-pill-val">—</div>
+      </div>
+      <div class="cx-pill" style="opacity:.4">
+        <div class="cx-pill-code">EUR</div>
+        <div class="cx-pill-val">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRADE PRINCIPAL -->
+  <div class="main-grid">
+
+    <div class="col-left">
+      <div class="card card-grow">
+        <div class="card-head">
+          <span class="card-icon">🌤</span>
+          <span class="card-label">Previsão do Tempo — 7 dias</span>
+          <button class="btn-r" id="btn-w">↻</button>
+        </div>
+        <div class="card-body" id="body-w">
+          <div class="skel-wrap">
+            <div class="skel"></div>
+            <div class="skel" style="width:80%"></div>
+            <div class="skel"></div>
+            <div class="skel" style="width:70%"></div>
+            <div class="skel"></div>
+            <div class="skel" style="width:90%"></div>
+            <div class="skel"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-right">
+      <div class="card card-grow">
+        <div class="card-head">
+          <span class="card-icon">📅</span>
+          <span class="card-label">Agenda</span>
+          <button class="btn-r" id="btn-cal">↻</button>
+        </div>
+        <div class="card-body" id="body-cal">
+          <div class="skel-wrap">
+            <div class="skel" style="width:35%"></div>
+            <div class="skel"></div>
+            <div class="skel"></div>
+            <div class="skel" style="width:35%"></div>
+            <div class="skel"></div>
+            <div class="skel"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+'use strict';
+
+var pad2 = function(n) { return String(n).length < 2 ? '0' + n : String(n); };
+var esc  = function(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+};
+
+var DIAS_S = ['DOM','SEG','TER','QUA','QUI','SEX','SAB'];
+var MESES  = ['Janeiro','Fevereiro','Marco','Abril','Maio','Junho',
+              'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var MESES_S= ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+
+function dateKey(ts) {
+  var d = new Date(ts);
+  return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+}
+
+function spin(id, on) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  if (on) el.className = el.className + ' spin';
+  else el.className = el.className.replace(/ spin/g, '');
+}
+
+/* ── RELÓGIO ── */
+function tickClock() {
+  var n = new Date();
+  var h = n.getHours(), mi = n.getMinutes(), s = n.getSeconds();
+  document.getElementById('clock').innerHTML =
+    pad2(h) + '<span class="sep">:</span>' + pad2(mi) + '<span class="sep">:</span>' + pad2(s);
+  document.getElementById('clock-date').textContent =
+    DIAS_S[n.getDay()] + '  ·  ' + n.getDate() + ' ' + MESES_S[n.getMonth()] + ' ' + n.getFullYear();
+  document.getElementById('clock-greeting').textContent =
+    h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
+setInterval(tickClock, 1000);
+tickClock();
+
+/* ── CLIMA ── */
+function renderWeather(d) {
+  var cw = document.getElementById('clock-weather');
+  if (cw && d.icon) {
+    cw.innerHTML =
+      '<div class="cw-icon">' + esc(d.icon) + '</div>' +
+      '<div>' +
+        '<div class="cw-temp">' + d.temp + '<sup>°C</sup></div>' +
+        '<div class="cw-city">' + esc(d.city) + '</div>' +
+        '<div class="cw-desc">' + esc(d.desc) + '</div>' +
+      '</div>';
+  }
+  var el = document.getElementById('body-w');
+  if (!el) return;
+  if (d.error && !d.forecast) {
+    el.innerHTML = '<div class="err">Erro: ' + esc(d.error) + '</div>'; return;
+  }
+  var todayKey = dateKey(Date.now());
+  var html = '<div class="forecast-list">';
+  for (var i = 0; i < d.forecast.length; i++) {
+    var f   = d.forecast[i];
+    var dt  = new Date(f.date + 'T12:00:00');
+    var isT = dateKey(dt.getTime()) === todayKey;
+    html +=
+      '<div class="fc-row' + (isT ? ' fc-today' : '') + '">' +
+        '<span class="fc-day">' + (isT ? 'HOJE' : DIAS_S[dt.getDay()]) + '</span>' +
+        '<span class="fc-ico">' + esc(f.icon) + '</span>' +
+        '<span class="fc-rain">&#128167;' + f.rain_pct + '%</span>' +
+        '<span class="fc-temps"><span class="fc-hi">' + f.hi + '°</span><span class="fc-lo">' + f.lo + '°</span></span>' +
+      '</div>';
+  }
+  el.innerHTML = html + '</div>';
+}
+
+/* ── CÂMBIO ── */
+function renderCurrency(d) {
+  var el = document.getElementById('clock-currency');
+  if (!el) return;
+  if (d.error) {
+    el.innerHTML = '<div class="cx-pill"><div class="cx-pill-code" style="color:#bc0016">' + esc(d.error) + '</div></div>'; return;
+  }
+  var html = '';
+  for (var i = 0; i < d.pairs.length; i++) {
+    var p = d.pairs[i];
+    var val = p.brl.toFixed(2).replace('.', ',');
+    html +=
+      '<div class="cx-pill">' +
+        '<div class="cx-pill-code">' + esc(p.code) + '</div>' +
+        '<div class="cx-pill-val">R$&nbsp;' + val + '</div>' +
+      '</div>';
+  }
+  el.innerHTML = html;
+}
+
+/* ── AGENDA ── */
+function renderCalendar(d) {
+  var el = document.getElementById('body-cal');
+  if (!el) return;
+
+  if (d.error && (!d.events || !d.events.length)) {
+    if (d.error.indexOf('config.js') !== -1) {
+      el.innerHTML =
+        '<div class="ev-notice">' +
+        '<strong>Configure a agenda em config.js</strong><br><br>' +
+        'Adicione a URL iCal em <code>calendar.ical_urls</code>.<br><br>' +
+        '<strong>Como obter:</strong> Google Calendar &#8594; Configuracoes ' +
+        '&#8594; sua agenda &#8594; "Endereco secreto no formato iCal".' +
+        '</div>';
+    } else {
+      el.innerHTML = '<div class="err">' + esc(d.error) + '</div>';
+    }
+    return;
+  }
+
+  if (!d.events || !d.events.length) {
+    el.innerHTML = '<div class="ev-empty"><div class="ev-empty-ico">&#128205;</div><p>Sem eventos nos proximos dias.</p></div>';
+    return;
+  }
+
+  var now      = new Date();
+  var todayKey = dateKey(now.getTime());
+  var tmrw     = new Date(now.getTime()); tmrw.setDate(now.getDate()+1);
+  var tmrwKey  = dateKey(tmrw.getTime());
+  var html     = '<div class="ev-list">';
+  var lastKey  = '';
+
+  for (var i = 0; i < d.events.length; i++) {
+    var ev = d.events[i];
+    var dk = dateKey(ev.start);
+    var dt = new Date(ev.start);
+
+    if (dk !== lastKey) {
+      var isToday = dk === todayKey;
+      var isTmrw  = dk === tmrwKey;
+      var label   = isTmrw
+        ? 'AMANHA · ' + dt.getDate() + ' de ' + MESES[dt.getMonth()]
+        : DIAS_S[dt.getDay()] + ' · ' + dt.getDate() + ' de ' + MESES[dt.getMonth()];
+      html += '<div class="ev-day-head' + (isToday ? ' is-today' : '') + '">' + label + '</div>';
+      lastKey = dk;
+    }
+
+    var isNow   = !ev.allDay && ev.start <= now.getTime() && ev.end && ev.end >= now.getTime();
+    var isToday2= dk === todayKey;
+    var cls     = ev.allDay ? 'ev-allday' : isNow ? 'ev-now' : isToday2 ? 'ev-today' : 'ev-soon';
+    var evTime  = new Date(ev.start);
+    var timeStr = ev.allDay ? 'dia todo'
+      : pad2(evTime.getHours()) + ':' + pad2(evTime.getMinutes());
+
+    html +=
+      '<div class="ev-item ' + cls + '">' +
+        '<div class="ev-time">' + timeStr + '</div>' +
+        '<div class="ev-content">' +
+          '<div class="ev-title">' + esc(ev.title) + '</div>' +
+          (ev.location ? '<div class="ev-loc">&#128205; ' + esc(ev.location) + '</div>' : '') +
+        '</div>' +
+      '</div>';
+  }
+  el.innerHTML = html + '</div>';
+}
+
+/* ── WEBSOCKET com reconexão robusta ── */
+var wsBar  = document.getElementById('ws-bar');
+var wsMsg  = document.getElementById('ws-msg');
+var ws     = null;
+var wsTimer= null;
+var wsRetry= 0;
+
+function wsConnect() {
+  try {
+    var proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(proto + '://' + location.host);
+
+    ws.onopen = function() {
+      wsRetry = 0;
+      wsBar.style.display = 'none';
+      if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
+    };
+
+    ws.onmessage = function(e) {
+      try {
+        var msg = JSON.parse(e.data);
+        var type = msg.type, data = msg.data;
+        if (type === 'weather')  { renderWeather(data);  spin('btn-w', false); }
+        if (type === 'currency') { renderCurrency(data); }
+        if (type === 'calendar') { renderCalendar(data); spin('btn-cal', false); }
+      } catch(ex) {}
+    };
+
+    ws.onclose = function() {
+      wsBar.style.display = 'flex';
+      wsMsg.textContent = 'Servidor desconectado. Reconectando...';
+      wsRetry++;
+      var delay = Math.min(wsRetry * 2000, 15000);
+      wsTimer = setTimeout(wsConnect, delay);
+    };
+
+    ws.onerror = function() { ws.close(); };
+
+  } catch(ex) {
+    wsBar.style.display = 'flex';
+    wsMsg.textContent = 'WebSocket nao suportado.';
+  }
+}
+
+wsConnect();
+
+document.getElementById('btn-w').onclick = function() {
+  spin('btn-w', true);
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({cmd:'refresh',what:'weather'}));
+};
+document.getElementById('btn-cal').onclick = function() {
+  spin('btn-cal', true);
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({cmd:'refresh',what:'calendar'}));
+};
+</script>
+</body>
+</html>

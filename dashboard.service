@@ -1,0 +1,38 @@
+[Unit]
+Description=Dashboard Local (Relógio, Agenda, Clima, Câmbio)
+Documentation=https://github.com/seu-usuario/dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# ── Ajuste estes dois caminhos ──────────────────────────────────
+# WorkingDirectory = pasta onde estão server.js e config.js
+WorkingDirectory=/opt/dashboard
+# ExecStart = caminho completo do node + server.js
+ExecStart=/usr/bin/node /opt/dashboard/server.js
+# ────────────────────────────────────────────────────────────────
+
+Type=simple
+Restart=always
+RestartSec=5
+
+# Usuário que vai rodar o serviço (evite root)
+User=nobody
+Group=nogroup
+
+# Limites de segurança
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/dashboard
+
+# Variáveis de ambiente
+Environment=NODE_ENV=production
+
+# Log vai para journald (ver com: journalctl -u dashboard -f)
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=dashboard
+
+[Install]
+WantedBy=multi-user.target
